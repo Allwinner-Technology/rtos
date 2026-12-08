@@ -1,0 +1,29 @@
+menu "SPI Devices"
+
+config DRIVERS_SPI
+    bool "enable spi driver"
+    default n
+
+config DRIVERS_SPI_PANIC_TRANSFER
+    bool "support spi transfer if crash"
+    depends on DRIVERS_SPI
+    default n
+
+config HAL_TEST_SPI
+    bool "support spi hal test command"
+    depends on DRIVERS_SPI
+    default n
+
+if HAL_TEST_SPI
+config HAL_TEST_SPIDEV
+    bool "enable spidev hal APIs test command"
+    depends on HAL_TEST_SPI
+    default n
+
+config HAL_TEST_SPI_SLAVE
+    bool "enable spi slave hal APIs test command"
+    depends on HAL_TEST_SPI
+    default n
+endif
+
+endmenu

@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+gen_rtos_dts_head - Parse DTS files and generate C header files for RTOS
+
+Usage:
+    gen_rtos_dts_head <arch> <buildconfig_file> <output_header_file>
+
+Arguments:
+    arch              - RTOS architecture name, e.g., e907
+    buildconfig_file  - .buildconfig file path
+    output_header_file - Output C header file path
+"""
+
+import os
+import sys
+import re
+import argparse
+import collections
+import shutil
+
+# Debug flag, defaults to False
+DEBUG_MODE = False
+
+def pr_debug(message, *args):
+    """
+    Print debug message if DEBUG_MODE is True
+
+    Args:
+        message: Format string
+        *args: Arguments for the format string
+    """
+    if DEBUG_MODE:
+        print("DEBUG: {}".format(message), *args)
+
+def pr_error(message, *args):
+    """
+    Print error message
+
+    Args:
+        message: Format string
+        *args: Arguments for the format string
+    """
+    print("ERROR: {}".format(message), *args, file=sys.stderr)
+
+def parse_arguments():
+    """Parse command line arguments"""
+    parser = argparse.ArgumentParser(
+        description='Parse DTS files and generate C header files for RTOS',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Example:
+    gen_rtos_dts_head e907 ${LICHEE_TOP_DIR}/.buildconfig ${RTOS_DIR}/components/common/thirdparty/openamp/include/openamp/share-irq-dt.h.h
+
+Debug mode:
+    gen_rtos_dts_head e907 ${LICHEE_TOP_DIR}/.buildconfig ${RTOS_DIR}/components/common/thirdparty/openamp/include/openamp/share-irq-dt.h.h --debug
+    """)
+
+    parser.add_argument('arch', help='RTOS architecture name, e.g., e907')
+    parser.add_argument('buildconfig_file', help='.buildconfig file path')
+    parser.add_argument('output_header_file', help='Output C header file path')
+    parser.add_argument('--debug', action='store_true', help='Enable debug output')
+
+    return parser.parse_args()
+
+def find_and_copy_header_file(lichee_bsp_dir, dest_dir, full_header_path):
+    """
+    Find header files from LICHEE_BSP_DIR path and copy them to the target directory
+
+    Args:
+        lichee_bsp_dir: LICHEE_BSP_DIR path
+        dest_dir: Target directory
+        full_header_path: Complete header file path, e.g., dt-bindings/gpio/sun300iw1-share-irq-dt.h
+
+    Returns:
+        bool: Whether the header file was copied successfully
+    """
+    try:
+        # Define possible header file paths
+        possible_paths = []
+
+        # Extract file name from full_header_path
+        target_file_name = os.path.basename(full_header_path)
+
+        # Build absolute path
+        absolute_path_from_full = os.path.join(lichee_bsp_dir, 'include', full_header_path)
+        possible_paths.append(absolute_path_from_full)
+        pr_debug("Checking path: {}".format(absolute_path_from_full))
+
+        if not full_header_path:
+            pr_error("full_header_path parameter must be provided")
+            return False
+
+        # Find header file
+        found_path = None
+        for path in possible_paths:
+            if os.path.exists(path):
+                found_path = path
+                break
+
+        # If header file is found, copy to target directory
+        if found_path:
+            dest_path = os.path.join(dest_dir, target_file_name)
+            shutil.copy2(found_path, dest_path)
+            pr_debug("Successfully copied header file: {} -> {}".format(found_path, dest_path))
+            return True
+        else:
+            pr_debug("Warning: Cannot find header file {} in the following paths:".format(target_file_name))
+            for path in possible_paths:
+                pr_debug("  - {}".format(path))
+            return False
+    except Exception as e:
+        pr_error("Failed to copy header file: {}".format(e))
+        return False
+
+def generate_c_header(output_file_path, share_irq_data, full_header_path):
+    """
+    Generate C header file
+
+    Args:
+        output_file_path: Output file path
+        share_irq_data: list of tuples containing share-irq table data
+        full_header_path: Complete header file path, e.g., dt-bindings/gpio/sun300iw1-share-irq-dt.h
+    """
+    try:
+        # Prepare data
+        line_cnt = len(share_irq_data)
+
+        # Extract share_gpio_banks array data (column 5)
+        share_gpio_banks = [item[4] for item in share_irq_data]
+
+        # Extract share_gpio_irqs array data (column 3, macro definitions)
+        share_gpio_irqs = [item[2] for item in share_irq_data]
+
+        # Extract types array data (column 2)
+        types = [item[1] for item in share_irq_data]
+
+        # Extract file name from full_header_path
+        header_file_name = os.path.basename(full_header_path)
+
+        # Generate header file content
+        header_content = []
+        header_content.append("/* Automatically generated file, do not modify manually */")
+        header_content.append("/* Generated by gen_rtos_dts_head script */")
+        header_content.append("")
+        header_content.append('#include "{}"'.format(header_file_name))
+        header_content.append("")
+        header_content.append('#define SHARE_BANK_NUM  {}'.format(line_cnt))
+        header_content.append("")
+
+        # Generate share_gpio_banks array
+        header_content.append('uint32_t share_gpio_banks[SHARE_BANK_NUM] = {')
+        if share_gpio_banks:
+            # Format array elements, max 4 elements per line
+            for i in range(0, len(share_gpio_banks), 4):
+                chunk = share_gpio_banks[i:i+4]
+                line = '    ' + ', '.join(chunk)
+                if i + 4 < len(share_gpio_banks):
+                    line += ','
+                header_content.append(line)
+        header_content.append('};')
+        header_content.append("")
+
+        # Generate share_gpio_irqs array
+        header_content.append('uint32_t share_gpio_irqs[SHARE_BANK_NUM] = {')
+        if share_gpio_irqs:
+            # Format array elements, max 4 elements per line
+            for i in range(0, len(share_gpio_irqs), 4):
+                chunk = share_gpio_irqs[i:i+4]
+                line = '    ' + ', '.join(chunk)
+                if i + 4 < len(share_gpio_irqs):
+                    line += ','
+                header_content.append(line)
+        header_content.append('};')
+        header_content.append("")
+
+        # Generate types array
+        header_content.append('uint32_t types[SHARE_BANK_NUM] = {')
+        if types:
+            # Format array elements, max 4 elements per line
+            for i in range(0, len(types), 4):
+                chunk = types[i:i+4]
+                line = '    ' + ', '.join(chunk)
+                if i + 4 < len(types):
+                    line += ','
+                header_content.append(line)
+        header_content.append('};')
+        header_content.append("")
+
+        # Write to file
+        with open(output_file_path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(header_content))
+
+        pr_debug("Successfully generated C header file: {}".format(output_file_path))
+        pr_debug("types array elements: {}".format(len(types)) if types else "types array is empty")
+        pr_debug("SHARE_BANK_NUM = {}".format(line_cnt))
+        pr_debug("Using header file: {}".format(header_file_name))
+        if share_gpio_banks:
+            pr_debug("share_gpio_banks array elements: {}".format(len(share_gpio_banks)))
+        if share_gpio_irqs:
+            pr_debug("share_gpio_irqs array elements: {}".format(len(share_gpio_irqs)))
+
+    except Exception as e:
+        pr_error("Failed to generate C header file: {}".format(e))
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+def parse_dts_file(dts_file_path, arch_name):
+    """
+    Parse DTS file and extract share-irq table data for the specified architecture
+
+    Args:
+        dts_file_path: DTS file path
+        arch_name: Architecture name, e.g., e907
+
+    Returns:
+        list: share_irq_data, containing each row of data from the share-irq table
+    """
+    if not os.path.exists(dts_file_path):
+        pr_error("Cannot find DTS file: {}".format(dts_file_path))
+        sys.exit(1)
+
+    share_irq_data = []
+
+    try:
+        # Read DTS file content with UTF-8 encoding
+        with open(dts_file_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        # Use regular expression to find share-irq node for specific architecture
+        # Find share-e907 node containing arch-name = "e907"
+        pattern = re.compile(r'reserved-irq\s*{[^}]*share-' + re.escape(arch_name) + r'\s*{[^}]*arch-name\s*=\s*"' + re.escape(arch_name) + r'"[^}]*share-irq\s*=(.*?);[^}]*};[^}]*};', re.DOTALL)
+        match = pattern.search(content)
+
+        if not match:
+            pr_error("Cannot find share-irq node for architecture '{}' in DTS file".format(arch_name))
+            return share_irq_data
+
+        # Extract share-irq table data
+        share_irq_content = match.group(1).strip()
+
+        # Parse each line of data
+        # Remove brackets and commas, split into lines
+        lines = re.sub(r'[<>]', '', share_irq_content).split(',')
+
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+
+            # Split each field
+            fields = re.split(r'\s+', line)
+            fields = [f for f in fields if f]  # Remove empty strings
+
+            if len(fields) >= 5:
+                # Extract required fields: columns 1,2,3,4,5
+                share_irq_data.append((
+                    fields[0],  # Column 1
+                    fields[1],  # Column 2
+                    fields[2],  # Column 3 (macro definition)
+                    fields[3],  # Column 4
+                    fields[4]   # Column 5 (for share_gpio_banks)
+                ))
+            elif fields:
+                pr_debug("Warning: Invalid share-irq line format, skipping: {}".format(line))
+
+        if not share_irq_data:
+            pr_debug("Warning: No valid share-irq data found in DTS file")
+        else:
+            pr_debug("Successfully parsed {} lines of share-irq data".format(len(share_irq_data)))
+
+    except Exception as e:
+        pr_error("Failed to parse DTS file: {}".format(e))
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+    return share_irq_data
+
+def load_buildconfig(buildconfig_file):
+    """Load environment variables from .buildconfig file"""
+    configs = {}
+    if not os.path.exists(buildconfig_file):
+        pr_error("Cannot find .buildconfig file: {}".format(buildconfig_file))
+        sys.exit(1)
+
+    try:
+        with open(buildconfig_file, 'r', encoding='utf-8') as f:
+            for line_number, line in enumerate(f, 1):
+                # Remove comment part
+                if '#' in line:
+                    line = line.split('#', 1)[0]
+
+                line = line.strip()
+                if not line:
+                    continue
+
+                # Process export keyword
+                if line.startswith('export '):
+                    line = line[7:]
+
+                # Parse key=value format
+                if '=' in line:
+                    try:
+                        key, value = line.split('=', 1)
+                        key = key.strip()
+                        # Remove quotes
+                        value = value.strip()
+                        if (value.startswith('"') and value.endswith('"')) or \
+                           (value.startswith("'") and value.endswith("'")):
+                            value = value[1:-1]
+                        configs[key] = value
+                    except ValueError as e:
+                        pr_debug("Warning: Invalid format on line {}, skipping: {}".format(line_number, line))
+                else:
+                    pr_debug("Warning: Line {} is not a valid key=value format, skipping: {}".format(line_number, line))
+    except IOError as e:
+        pr_error("Failed to read .buildconfig file: {}".format(e))
+        sys.exit(1)
+    except Exception as e:
+        pr_error("Failed to parse .buildconfig file: {}".format(e))
+        sys.exit(1)
+
+    return configs
+
+def main():
+    args = parse_arguments()
+
+    # Set debug mode based on command line argument
+    global DEBUG_MODE
+    DEBUG_MODE = args.debug
+
+    try:
+        # Read environment variables from .buildconfig file
+        pr_debug("Reading configuration file: {}".format(args.buildconfig_file))
+        env_vars = load_buildconfig(args.buildconfig_file)
+
+        # Verify required environment variables
+        lichee_bsp_dir = env_vars.get('LICHEE_BSP_DIR')
+        lichee_chip = env_vars.get('LICHEE_CHIP')
+        lichee_board_config_dir = env_vars.get('LICHEE_BOARD_CONFIG_DIR')
+
+        if not lichee_bsp_dir:
+            pr_error("Cannot get LICHEE_BSP_DIR environment variable from configuration file")
+            sys.exit(1)
+
+        if not lichee_chip:
+            pr_error("Cannot get LICHEE_CHIP environment variable from configuration file")
+            sys.exit(1)
+
+        if not lichee_board_config_dir:
+            pr_error("Cannot get LICHEE_BOARD_CONFIG_DIR environment variable from configuration file")
+            sys.exit(1)
+
+        # Verify directories exist
+        if not os.path.exists(lichee_bsp_dir):
+            pr_error("LICHEE_BSP_DIR directory does not exist: {}".format(lichee_bsp_dir))
+            sys.exit(1)
+
+        if not os.path.exists(lichee_board_config_dir):
+            pr_error("LICHEE_BOARD_CONFIG_DIR directory does not exist: {}".format(lichee_board_config_dir))
+            sys.exit(1)
+
+        pr_debug("Retrieved environment variables:")
+        pr_debug("  LICHEE_BSP_DIR = {}".format(lichee_bsp_dir))
+        pr_debug("  LICHEE_CHIP = {}".format(lichee_chip))
+        pr_debug("  LICHEE_BOARD_CONFIG_DIR = {}".format(lichee_board_config_dir))
+
+        # Ensure output directory exists
+        output_dir = os.path.dirname(args.output_header_file)
+        if output_dir and not os.path.exists(output_dir):
+            try:
+                os.makedirs(output_dir, exist_ok=True)
+                pr_debug("Created output directory: {}".format(output_dir))
+            except Exception as e:
+                pr_error("Failed to create output directory: {}".format(e))
+                sys.exit(1)
+
+        # 1. Find DTS file
+        dts_file = os.path.join(lichee_board_config_dir, 'board.dts')
+        pr_debug("Looking for DTS file: {}".format(dts_file))
+
+        # Check if DTS file exists
+        if not os.path.exists(dts_file):
+            pr_error("DTS file does not exist: {}".format(dts_file))
+            sys.exit(1)
+
+        # 2. Parse share-irq table from DTS file
+        share_irq_data = parse_dts_file(dts_file, args.arch)
+
+        # 3. Find header file reference in dtsi file - according to user-specified logic
+        full_header_path = None
+
+        # First, find the referenced dtsi file from board.dts
+        with open(dts_file, 'r', encoding='utf-8') as f:
+            board_dts_content = f.read()
+
+        # Find #include "xxx.dtsi" where xxx is the value of LICHEE_CHIP
+        expected_dtsi = '{}.dtsi'.format(lichee_chip)
+        pr_debug("Looking for referenced {} file in board.dts".format(expected_dtsi))
+
+        # Match lines in the format #include "sun300iw1p1.dtsi"
+        dtsi_include_pattern = re.compile(r'#include\s+"([^"]*' + re.escape(lichee_chip) + r'[^"]*\.dtsi)"')
+        dtsi_include_match = dtsi_include_pattern.search(board_dts_content)
+
+        # Check if a match is found
+        if not dtsi_include_match:
+            pr_error("Cannot find referenced {} file in board.dts".format(expected_dtsi))
+            sys.exit(1)
+
+        found_dtsi_name = dtsi_include_match.group(1)
+        pr_debug("Found referenced dtsi file from board.dts: {}".format(found_dtsi_name))
+
+        # Find the dtsi file in LICHEE_BSP_DIR
+        # Build the dtsi file path using LICHEE_BSP_DIR and LICHEE_KERN_NAME environment variables
+        # Path format: ${LICHEE_BSP_DIR}/configs/${LICHEE_KERN_NAME}/${found_dtsi_name}
+        lichee_kern_name = env_vars.get('LICHEE_KERN_NAME')
+        if lichee_kern_name:
+            pr_debug("Retrieved LICHEE_KERN_NAME environment variable: {}".format(lichee_kern_name))
+            dtsi_file = os.path.join(lichee_bsp_dir, 'configs', lichee_kern_name, found_dtsi_name)
+            pr_debug("Built dtsi file path using environment variable: {}".format(dtsi_file))
+        else:
+            # If LICHEE_KERN_NAME does not exist, use default path as fallback
+            pr_debug("Warning: Cannot find LICHEE_KERN_NAME environment variable, using default path")
+            dtsi_file = os.path.join(lichee_bsp_dir, 'configs', 'linux-5.4-ansc', found_dtsi_name)
+            pr_debug("Built dtsi file path using default path: {}".format(dtsi_file))
+
+        if os.path.exists(dtsi_file):
+            # Open dtsi file and match lines containing include, dt-bindings, gpio, share-irq-dt.h
+            with open(dtsi_file, 'r', encoding='utf-8') as f:
+                dtsi_content = f.read()
+
+            # Strictly match header file references containing specified keywords
+            # Use regular expressions to extract the complete header file path
+            header_pattern = re.compile(r'#include\s+<(dt-bindings/gpio/[^>]+share-irq-dt\.h)>')
+            header_match = header_pattern.search(dtsi_content)
+
+            if header_match:
+                # Extract the complete header file path, e.g., dt-bindings/gpio/sun300iw1-share-irq-dt.h
+                full_header_path = header_match.group(1)
+                pr_debug("Found complete header file path from {}: {}".format(dtsi_file, full_header_path))
+            else:
+                pr_debug("Warning: Cannot find header file reference that meets the criteria in {}".format(dtsi_file))
+                # Set default full_header_path
+                full_header_path = 'dt-bindings/gpio/sun300iw1-share-irq-dt.h'
+                pr_debug("Using default header file path: {}".format(full_header_path))
+
+        # Ensure full_header_path has a default value
+        if not full_header_path:
+            full_header_path = 'dt-bindings/gpio/sun300iw1-share-irq-dt.h'
+            pr_debug("Cannot find header file reference, using default path: {}".format(full_header_path))
+
+        pr_debug("Final header file path used: {}".format(full_header_path))
+
+        # Get the output directory for copying the header file
+        output_dir = os.path.dirname(args.output_header_file)
+
+        # Find and copy header file to output directory
+        # Build the complete absolute path: ${LICHEE_BSP_DIR}/include/dt-bindings/gpio/sun300iw1-share-irq-dt.h
+        absolute_header_path = os.path.join(lichee_bsp_dir, 'include', full_header_path)
+        pr_debug("Built header file absolute path: {}".format(absolute_header_path))
+
+        # Call the function, passing only the necessary parameters
+        find_and_copy_header_file(lichee_bsp_dir, output_dir, full_header_path)
+
+        # 4. Generate C header file
+        generate_c_header(args.output_header_file, share_irq_data, full_header_path)
+
+    except KeyboardInterrupt:
+        pr_debug("\nOperation interrupted by user")
+        sys.exit(1)
+    except Exception as e:
+        pr_error("{}".format(e))
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

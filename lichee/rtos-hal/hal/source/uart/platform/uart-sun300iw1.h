@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: MIT
+ *
+ * Copyright (C) 2019-2026 Allwinner Technology Co., Ltd.
+ */
+
+
+#ifndef __UART_SUN300IW1_H__
+#define __UART_SUN300IW1_H__
+
+#if defined(CONFIG_ARCH_RISCV)
+#include <interrupt.h>
+#include <hal_interrupt.h>
+
+#define SYS_UART_NUM 4
+#define UART_SCLK CLK_APB_SPC
+
+#define SUNXI_CLK_UART0 CLK_UART0
+#define SUNXI_RST_UART0 RST_BUS_UART0
+
+#define SUNXI_CLK_UART1 CLK_UART1
+#define SUNXI_RST_UART1 RST_BUS_UART1
+
+#define SUNXI_CLK_UART2 CLK_UART2
+#define SUNXI_RST_UART2 RST_BUS_UART2
+
+#define SUNXI_CLK_UART3 CLK_UART3
+#define SUNXI_RST_UART3 RST_BUS_UART3
+
+#define SUNXI_IRQ_UART0		MAKE_IRQn(18, 0)
+#define SUNXI_IRQ_UART1		MAKE_IRQn(19, 0)
+#define SUNXI_IRQ_UART2		MAKE_IRQn(20, 0)
+#define SUNXI_IRQ_UART3		MAKE_IRQn(21, 0)
+
+#define SUNXI_UART0_BASE	(0x42500000)
+#define SUNXI_UART1_BASE	(0x42500400)
+#define SUNXI_UART2_BASE	(0x42500800)
+#define SUNXI_UART3_BASE	(0x42500C00)
+
+#if defined(CONFIG_PROJECT_V821_E907_AIGLASS) || defined(CONFIG_XRADIO_BT_CONTROLLER_BQB)
+#define UART_FIFO_SIZE		(4096)
+#else
+#define UART_FIFO_SIZE		(64)
+#endif
+
+#define UART0_GPIO_FUNCTION	(3)
+#define UART1_GPIO_FUNCTION	(6)
+#define UART2_GPIO_FUNCTION	(4)
+#define UART3_GPIO_FUNCTION	(5)
+
+#define UART0_TX		GPIOC(2)
+#define UART0_RX		GPIOC(4)
+#define UART1_TX		GPIOD(9)
+#define UART1_RX		GPIOD(10)
+#define UART2_TX		GPIOC(4)
+#define UART2_RX		GPIOC(5)
+#define UART3_TX		GPIOA(5)
+#define UART3_RX		GPIOA(6)
+
+#endif
+
+#endif /*__UART_SUN300IW1_H__  */

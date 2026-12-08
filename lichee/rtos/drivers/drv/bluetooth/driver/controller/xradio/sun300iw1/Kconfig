@@ -1,0 +1,36 @@
+choice
+	prompt "Sun300iw1 Driver Controller"
+	default DRIVER_SUN300IW1_BT_CONTROLLER_BLINK_BLE_ONLY
+
+config DRIVER_SUN300IW1_BT_CONTROLLER_BLE_ONLY
+	bool "Sun300iw1 BLE Only Controller"
+	help
+	  If this option is enabled, Sun300iw1 BLE only Controller is used.
+
+config DRIVER_SUN300IW1_BT_CONTROLLER_BLINK_BLE_ONLY
+	bool "Sun300iw1 BLE Only blink Controller"
+	help
+	  If this option is enabled, Sun300iw1 BLE only for blink Controller is used.
+
+endchoice
+
+choice BT_FW_LIB_LINK
+    default BT_FW_LIB_LINK_V821B
+    prompt "Link btfw which libxrblec.a"
+    help
+        Link bt firmware.
+config BT_FW_LIB_LINK_V821B
+    bool "Link libxrblec_v821b.a"
+    help
+        Link libxrblec_v821b.a.
+config BT_FW_LIB_LINK_V821WB2
+    bool "Link libxrblec_v821wb2.a"
+    help
+        Link libxrblec_v821wb2.a.
+endchoice
+
+config DRIVER_SUN300IW1_BT_ONLY_INIT_SDD
+	bool "Sun300iw1 BLE Only Init Sdd"
+	default n
+	help
+	  If this option is enabled, Sun300iw1 BLE only init sdd when insmod BT driver.

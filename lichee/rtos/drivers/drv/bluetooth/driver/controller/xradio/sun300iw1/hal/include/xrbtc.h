@@ -1,0 +1,177 @@
+/* SPDX-License-Identifier: MIT
+ *
+ * Copyright (C) 2017-2026 Allwinner Technology Co., Ltd.
+ */
+ 
+#ifndef _XRBTC_H
+#define _XRBTC_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <stdint.h>
+
+/**************************************************************************************************
+  Type Definitions
+**************************************************************************************************/
+
+/*! \brief      State define. */
+typedef enum {
+	XRBTC_STATE_SUCCESS      = 0,
+	XRBTC_STATE_FAIL         = 1,
+} xrbtcState_t;
+
+/*! \brief      Hci callback define. */
+typedef int (* xrbtc_hci_c2h)(uint8_t hciType, const uint8_t *pBuffStart, uint32_t buffOffset, uint32_t buffLen);
+typedef int (* xrbtc_hci_h2c_cb)(uint8_t status, const uint8_t *pBuffStart, uint32_t buffOffset, uint32_t buffLen);
+
+/**************************************************************************************************
+  Function Declarations
+**************************************************************************************************/
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Initialize the xradio bluetooth controller.
+ *
+ *  \return XRBTC_STATE_SUCCESS if initialize success, XRBTC_STATE_FAIL otherwise.
+ *
+ * One-time initialization of bluetooth controller resources.
+ * This routine can be allocate memory, create task, load debug system.
+ */
+/*************************************************************************************************/
+int xrbtc_init(void);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Deinitialize the xradio bluetooth controller.
+ *
+ *  \return XRBTC_STATE_SUCCESS if deinitialize success, XRBTC_STATE_FAIL otherwise.
+ *
+ * One-time deinitialization of baseband resources.
+ * This routine can be free memory, delete task, unload debug system.
+ * Make sure bluetooth disbale before calling.
+ */
+/*************************************************************************************************/
+int xrbtc_deinit(void);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Enable the xradio bluetooth controller.
+ *
+ *  \return XRBTC_STATE_SUCCESS if enable success, XRBTC_STATE_FAIL otherwise.
+ *
+ * This routine can be used to enable baseband clock and power, initialize parameters.
+ * Make sure bluetooth disbale before calling.
+ */
+/*************************************************************************************************/
+int xrbtc_enable(void);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Disable the xradio bluetooth controller.
+ *
+ *  \return XRBTC_STATE_SUCCESS if disable success, XRBTC_STATE_FAIL otherwise.
+ *
+ *  This routine can be used to disable baseband clock and power.
+ */
+/*************************************************************************************************/
+int xrbtc_disable(void);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Initialize HCI controller protocol and register callback function.
+ *
+ *  \param  hci_c2h       hci controller to host.
+ *  \param  hci_h2c_cb    hci host to controller callback.
+ *
+ *  \return XRBTC_STATE_SUCCESS if success, XRBTC_STATE_FAIL otherwise.
+ */
+/*************************************************************************************************/
+int xrbtc_hci_init(xrbtc_hci_c2h hci_c2h, xrbtc_hci_h2c_cb hci_h2c_cb);
+
+/*************************************************************************************************/
+/*!
+ *  \brief  Deinitialize HCI controller protocol.
+ *
+ *  \param
+ *
+ *  \return XRBTC_STATE_SUCCESS if success, XRBTC_STATE_FAIL otherwise.
+ */
+/*************************************************************************************************/
+int xrbtc_hci_deinit(void);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Host send cmd or data to controller.
+ *
+ *  \param  hciType     hci type, 0x01: command, 0x02: acl data, 0x03: sync data.
+ *  \param  pBuffStart  Transmit buffer start position.
+ *  \param  buffOffset  Offset of valid data in transmit buffer.
+ *  \param  buffLen     Length of valid data in transmit buffer.
+ *
+ *  \return XRBTC_STATE_SUCCESS if get success, XRBTC_STATE_FAIL otherwise.
+ */
+/*************************************************************************************************/
+int xrbtc_hci_h2c(uint8_t hciType, const uint8_t *pBuffStart,
+                  uint32_t buffOffset, uint32_t buffLen);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Host receiver controller data callback.
+ *
+ *  \param  status      host receiver state, see xbtcState_t.
+ *  \param  pBuffStart  Transmit buffer start position.
+ *  \param  buffOffset  Offset of valid data in transmit buffer.
+ *  \param  buffLen     Length of valid data in transmit buffer.
+ *
+ *  \return XRBTC_STATE_SUCCESS if success, XRBTC_STATE_FAIL otherwise.
+ */
+/*************************************************************************************************/
+int xrbtc_hci_c2h_cb(uint8_t status, const uint8_t *pBuffStart,
+                     uint32_t buffOffset, uint32_t buffLen);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Initialize the enviroment for loading sdd data.
+ *
+ *  \param  size       	sdd data size.
+ *
+ *  \return XRBTC_STATE_SUCCESS if set success, XRBTC_STATE_FAIL otherwise.
+ *
+ *  should call this function before xrbtc_init.
+ */
+/*************************************************************************************************/
+int32_t xrbtc_sdd_init(uint32_t size);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      write sdd data to bluetooth controller firmware.
+ *
+ *  \param  data       	sdd data.
+ *  \param  len       	sdd data len.
+ *
+ *  \return XRBTC_STATE_SUCCESS if set success, XRBTC_STATE_FAIL otherwise.
+ *
+ *  should call this function before xrbtc_init.
+ */
+/*************************************************************************************************/
+int32_t xrbtc_sdd_write(uint8_t *data, uint32_t len);
+
+/*************************************************************************************************/
+/*!
+ *  \brief      Command interface.
+ *
+ *  \param  pCmd       command string.
+ *
+ *  \return XRBTC_STATE_SUCCESS if success, XRBTC_STATE_FAIL otherwise.
+ */
+/*************************************************************************************************/
+int xrbtc_cmd_exec(uint8_t *pCmd);
+
+#ifdef __cplusplus
+};
+#endif
+
+#endif /* _XRBTC_H */
+

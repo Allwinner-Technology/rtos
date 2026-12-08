@@ -1,0 +1,55 @@
+choice
+    prompt "Configure Application"
+    default PROJECT_V821_E907_PERF2B
+
+config PROJECT_V821_E907_PERF2B
+    bool "v821_e907 perf2b system"
+    select PROJECT_V821_E907
+    ---help---
+        the v821_e907 perf2b system
+
+endchoice
+
+config PROJECT_V821_E907
+    bool
+    select SUNXI_CHIPS
+
+config FPGA_PLATFORM
+    bool "Run on fpga"
+    default n
+
+config PROJECT_TESTCASE
+    bool "Project Testcase"
+    default n
+
+config NON_OS
+    bool "non os demo"
+    default n
+    depends on PROJECT_T113_S3P_C906_EVB1_AUTO_NON_OS
+
+if ARCH_SUN300IW1
+
+choice
+    prompt "Configure chip model"
+    default CHIP_V821
+
+config CHIP_V821
+	bool "v821"
+	---help---
+		use v821
+
+config CHIP_V821B
+	bool "v821b"
+	---help---
+		usb v821b
+
+endchoice
+
+
+
+
+
+endif
+
+
+

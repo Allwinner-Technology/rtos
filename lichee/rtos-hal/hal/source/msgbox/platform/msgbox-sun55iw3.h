@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: MIT
+ *
+ * Copyright (C) 2019-2026 Allwinner Technology Co., Ltd.
+ */
+
+#ifndef __MSGBOX_SUN55IW3_H
+#define __MSGBOX_SUN55IW3_H
+
+#define MSGBOX_ARM		0
+#define MSGBOX_ARM_BASE		0x03003000
+
+#define MSGBOX_DSP		1
+#define MSGBOX_DSP_BASE		0x07120000
+
+#define MSGBOX_CPUS		2
+#define MSGBOX_CPUS_BASE	0x07094000
+
+#define MSGBOX_RISCV		3
+#define MSGBOX_RISCV_BASE	0x07136000
+
+#define RST_MSGBOX_TYPE		HAL_SUNXI_MCU_RESET
+#define CLK_MSGBOX_TYPE		HAL_SUNXI_MCU
+
+#if defined(CONFIG_ARCH_DSP)
+#define THIS_MSGBOX_USE		MSGBOX_DSP
+#define IRQ_MSGBOX		3
+#define RST_MSGBOX		RST_BUS_DSP_MSG
+#define CLK_MSGBOX		CLK_BUS_DSP_MSG
+#endif
+
+#if defined(CONFIG_ARCH_RISCV)
+#define THIS_MSGBOX_USE		MSGBOX_RISCV
+#define IRQ_MSGBOX		MAKE_IRQn(17, 0)
+#define RST_MSGBOX		RST_BUS_MCU_RV_MSG
+#define CLK_MSGBOX		CLK_BUS_MCU_RISCV_MSG
+#endif
+
+#endif /* __MSGBOX_SUN55IW3_H */

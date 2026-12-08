@@ -1,0 +1,4 @@
+source components/aw/watchpoint/Kconfig
+source components/aw/memleak/Kconfig
+source components/aw/bluetooth/Kconfig
+source components/aw/newlibc/Kconfig

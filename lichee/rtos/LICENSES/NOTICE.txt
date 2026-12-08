@@ -1,0 +1,51 @@
+V821 SDK
+THIRD-PARTY LICENSE AND NOTICE
+
+This notice applies to the binary static libraries distributed with the V821
+SDK. The SDK may contain software developed by Allwinner Technology Co., Ltd.
+and third-party software components. Each component is subject to its
+applicable license. The inclusion of a third-party component in an Allwinner
+static library does not replace or modify that component's original license.
+
+1. ALLWINNER PROPRIETARY SOFTWARE
+
+Unless otherwise stated in the applicable distribution materials, the
+Allwinner-developed or Allwinner-adapted portions of the SDK static libraries
+are distributed under the Allwinner General Proprietary License, identified
+as:
+
+    LicenseRef-Allwinner-General-1.0
+
+The complete license text is provided in:
+
+    LicenseRef-Allwinner-General-1.0.txt
+
+2. THIRD-PARTY COMPONENTS
+
+2.1 hostapd
+
+Selected Wi-Fi static libraries contain hostapd components. These components
+are distributed under the BSD 3-Clause License. The complete license text is
+provided in:
+
+    BSD-3-Clause.txt
+
+2.2 Mbed TLS
+
+Selected Wi-Fi static libraries contain Mbed TLS components. For this SDK
+release, these components are distributed under the Apache License, Version
+2.0. The complete license text is provided in:
+
+    Apache-2.0.txt
+
+3. REDISTRIBUTION
+
+When redistributing the applicable V821 SDK static libraries, retain this
+notice, the applicable copyright and attribution notices, and the complete
+license texts provided in this directory. Any modified or combined work must
+comply with all license terms applicable to the included components.
+
+4. DISCLAIMER
+
+The software is provided under the terms of the applicable licenses. No
+additional rights, warranties, or endorsements are granted by this notice.
